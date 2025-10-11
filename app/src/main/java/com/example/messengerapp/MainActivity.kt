@@ -2,7 +2,6 @@ package com.example.messengerapp
 
 import android.os.Bundle
 import android.util.Log
-import android.view.Menu
 import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.NavController // Import NavController
 import androidx.navigation.fragment.NavHostFragment // Import NavHostFragment
@@ -37,17 +36,13 @@ class MainActivity : AppCompatActivity() {
         // menu should be considered as top level destinations.
         appBarConfiguration = AppBarConfiguration(
             setOf(
-                R.id.nav_feed, R.id.nav_profile, R.id.nav_settings
+                R.id.nav_chats, R.id.nav_feed, R.id.nav_profile, R.id.nav_settings
             )
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
         binding.bottomNavView.setupWithNavController(navController)
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.main, menu)
-        return true
-    }
 
     override fun onSupportNavigateUp(): Boolean {
         // NavController is now a class property

@@ -8,13 +8,16 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.example.messengerapp.databinding.FragmentFeedBinding // Import ViewBinding class
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.messengerapp.databinding.FragmentFeedBinding
+import com.example.messengerapp.data.model.Post
 
 class FeedFragment : Fragment() {
 
     private val tag = "FeedFragmentLifecycle"
     private lateinit var feedViewModel: FeedViewModel
     private var _binding: FragmentFeedBinding? = null
+    private lateinit var postsAdapter: PostsAdapter
 
     private val binding get() = _binding!!
 
@@ -26,7 +29,6 @@ class FeedFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.d(tag, "onCreate called")
-        // ViewModel Initialization
         feedViewModel = ViewModelProvider(this)[FeedViewModel::class.java]
     }
 
@@ -36,8 +38,6 @@ class FeedFragment : Fragment() {
     ): View {
         Log.d(tag, "onCreateView called")
         _binding = FragmentFeedBinding.inflate(inflater, container, false)
-        // DO NOT observe LiveData that interacts with views here.
-        // Views are not guaranteed to be fully initialized for all observers at this exact point.
         return binding.root
     }
 
@@ -45,16 +45,29 @@ class FeedFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         Log.d(tag, "onViewCreated called")
 
-        // It's safer to observe LiveData that updates UI in onViewCreated
-        // as the view hierarchy is fully available.
-        // Check if feedViewModel is initialized, though it should be by now.
-        if (::feedViewModel.isInitialized) {
-            feedViewModel.text.observe(viewLifecycleOwner) {
-                // Ensure binding is not null, though it shouldn't be in onViewCreated if onCreateView succeeded.
-                _binding?.textFeed?.text = it
+        setupRecyclerView()
+        observePosts()
+    }
+
+    private fun setupRecyclerView() {
+        postsAdapter = PostsAdapter()
+
+        binding.recyclerPosts.apply {
+            adapter = postsAdapter
+            layoutManager = LinearLayoutManager(requireContext())
+        }
+    }
+
+    private fun observePosts() {
+        feedViewModel.posts.observe(viewLifecycleOwner) { posts ->
+            if (posts.isEmpty()) {
+                binding.recyclerPosts.visibility = View.GONE
+                binding.textEmptyState.visibility = View.VISIBLE
+            } else {
+                binding.recyclerPosts.visibility = View.VISIBLE
+                binding.textEmptyState.visibility = View.GONE
+                postsAdapter.submitList(posts)
             }
-        } else {
-            Log.e(tag, "feedViewModel was not initialized in onViewCreated!")
         }
     }
 
@@ -81,7 +94,7 @@ class FeedFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         Log.d(tag, "onDestroyView called")
-        _binding = null 
+        _binding = null
     }
 
     override fun onDestroy() {

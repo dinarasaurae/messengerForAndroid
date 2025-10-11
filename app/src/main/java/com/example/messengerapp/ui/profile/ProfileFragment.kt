@@ -29,11 +29,9 @@ class ProfileFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         Log.d(TAG, "onCreateView called")
-        // Inflate the layout for this fragment
         val view = inflater.inflate(R.layout.fragment_profile, container, false)
         val textView: TextView = view.findViewById(R.id.text_profile_data)
-        // Basic user data
-        textView.text = "User Profile:\nName: John Doe\nEmail: john.doe@example.com"
+        textView.text = "User Profile:\nName: TORONTOTOKYO ZXC\nEmail: meow.zxc@gmail.com"
         return view
     }
 

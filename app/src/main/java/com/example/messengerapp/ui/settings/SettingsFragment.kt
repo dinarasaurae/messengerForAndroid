@@ -13,7 +13,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 
 class SettingsFragment : Fragment() {
 
-    private val tag = "SettingsFragmentLifecycle" // Corrected tag naming
+    private val tag = "SettingsFragmentLifecycle"
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -30,11 +30,9 @@ class SettingsFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         Log.d(tag, "onCreateView called")
-        // Inflate the layout for this fragment
         val view = inflater.inflate(R.layout.fragment_settings, container, false)
 
         val themeSwitch: SwitchMaterial = view.findViewById(R.id.switch_theme)
-        // Set initial state of the switch based on current theme
         val currentNightMode = AppCompatDelegate.getDefaultNightMode()
         themeSwitch.isChecked = currentNightMode == AppCompatDelegate.MODE_NIGHT_YES
 
@@ -44,8 +42,6 @@ class SettingsFragment : Fragment() {
             } else {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
             }
-            // Note: The theme change will usually require a recreate() of the Activity
-            // to take full effect. This is a basic implementation.
         }
         return view
     }
