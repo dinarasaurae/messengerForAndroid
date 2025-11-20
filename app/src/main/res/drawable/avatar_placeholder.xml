@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Background circle -->
+    <path
+        android:pathData="M50,50m-50,0a50,50 0,1 1,100 0a50,50 0,1 1,-100 0"
+        android:fillColor="?android:attr/colorControlNormal"
+        android:fillAlpha="0.3"/>
+
+    <path
+        android:pathData="M50,35m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0"
+        android:fillColor="?android:attr/textColorSecondary"
+        android:fillAlpha="0.6"/>
+
+    <path
+        android:pathData="M25,75 C25,60 35,50 50,50 C65,50 75,60 75,75 C75,85 70,90 50,90 C30,90 25,85 25,75 Z"
+        android:fillColor="?android:attr/textColorSecondary"
+        android:fillAlpha="0.6"/>
+
+</vector>

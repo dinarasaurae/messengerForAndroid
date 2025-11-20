@@ -6,83 +6,99 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import com.example.messengerapp.R
 import com.google.android.material.switchmaterial.SwitchMaterial
 
 class SettingsFragment : Fragment() {
 
-    private val tag = "SettingsFragmentLifecycle"
+    private val TAG = "SettingsFragmentLifecycle"
+
+    private lateinit var viewModel: SettingsViewModel
+    private lateinit var themeSwitch: SwitchMaterial
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
-        Log.d(tag, "onAttach called")
+        Log.d(TAG, "onAttach called")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d(tag, "onCreate called")
+        Log.d(TAG, "onCreate called")
+
+        viewModel = ViewModelProvider(this)[SettingsViewModel::class.java]
     }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        Log.d(tag, "onCreateView called")
-        val view = inflater.inflate(R.layout.fragment_settings, container, false)
-
-        val themeSwitch: SwitchMaterial = view.findViewById(R.id.switch_theme)
-        val currentNightMode = AppCompatDelegate.getDefaultNightMode()
-        themeSwitch.isChecked = currentNightMode == AppCompatDelegate.MODE_NIGHT_YES
-
-        themeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-            } else {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
-            }
-        }
-        return view
+        Log.d(TAG, "onCreateView called")
+        return inflater.inflate(R.layout.fragment_settings, container, false)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Log.d(tag, "onViewCreated called")
+        Log.d(TAG, "onViewCreated called")
+
+        initViews(view)
+        setupObservers()
+        setupClickListeners()
+    }
+
+    private fun initViews(view: View) {
+        themeSwitch = view.findViewById(R.id.switch_theme)
+    }
+
+    private fun setupObservers() {
+        viewModel.isDarkMode.observe(viewLifecycleOwner) { isDarkMode ->
+            if (themeSwitch.isChecked != isDarkMode) {
+                themeSwitch.isChecked = isDarkMode
+            }
+            Log.d(TAG, "Theme mode updated in UI: ${if (isDarkMode) "dark" else "light"}")
+        }
+    }
+
+    private fun setupClickListeners() {
+        themeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            Log.d(TAG, "Theme switch toggled to: ${if (isChecked) "dark" else "light"}")
+            viewModel.toggleTheme(isChecked)
+        }
     }
 
     override fun onStart() {
         super.onStart()
-        Log.d(tag, "onStart called")
+        Log.d(TAG, "onStart called")
     }
 
     override fun onResume() {
         super.onResume()
-        Log.d(tag, "onResume called")
+        Log.d(TAG, "onResume called")
     }
 
     override fun onPause() {
         super.onPause()
-        Log.d(tag, "onPause called")
+        Log.d(TAG, "onPause called")
     }
 
     override fun onStop() {
         super.onStop()
-        Log.d(tag, "onStop called")
+        Log.d(TAG, "onStop called")
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
-        Log.d(tag, "onDestroyView called")
+        Log.d(TAG, "onDestroyView called")
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        Log.d(tag, "onDestroy called")
+        Log.d(TAG, "onDestroy called")
     }
 
     override fun onDetach() {
         super.onDetach()
-        Log.d(tag, "onDetach called")
+        Log.d(TAG, "onDetach called")
     }
 }

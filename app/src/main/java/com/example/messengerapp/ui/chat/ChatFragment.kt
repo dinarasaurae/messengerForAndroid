@@ -47,7 +47,6 @@ class ChatFragment : Fragment() {
         setupRecyclerView()
         observeMessages()
 
-        // Load messages for this chat
         val chatId = arguments?.getString("chatId") ?: "default"
         chatViewModel.loadMessages(chatId)
     }
@@ -58,7 +57,7 @@ class ChatFragment : Fragment() {
         binding.recyclerMessages.apply {
             adapter = messagesAdapter
             layoutManager = LinearLayoutManager(requireContext()).apply {
-                stackFromEnd = true // Show latest messages at bottom
+                stackFromEnd = true
             }
         }
     }
@@ -67,7 +66,6 @@ class ChatFragment : Fragment() {
     private fun observeMessages() {
         chatViewModel.messages.observe(viewLifecycleOwner) { messages ->
             messagesAdapter.submitList(messages) {
-                // Scroll to bottom when new message is added
                 if (messages.isNotEmpty()) {
                     binding.recyclerMessages.scrollToPosition(messages.size - 1)
                 }
