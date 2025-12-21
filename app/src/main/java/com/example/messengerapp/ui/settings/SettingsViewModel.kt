@@ -25,7 +25,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private fun loadThemeSettings() {
         val isDark = preferencesManager.isDarkModeEnabled()
         _isDarkMode.value = isDark
-        Log.d(TAG, "Theme settings loaded: isDarkMode=$isDark")
+
+        Log.d(TAG, "Theme settings loaded: isDarkMode=$isDark (not applied automatically)")
     }
 
     fun toggleTheme(isDarkMode: Boolean) {

@@ -7,6 +7,7 @@ import com.example.messengerapp.data.model.User
 class ChatsRepository {
 
     fun getChats(): List<Chat> {
+        val baseTime = System.currentTimeMillis() - (3 * 24 * 60 * 60 * 1000L) // 3 дня назад как базовое время
         return listOf(
             Chat(
                 id = "1",
@@ -20,7 +21,7 @@ class ChatsRepository {
                     chatId = "1",
                     senderId = "user1",
                     text = "Жду вас у парадной",
-                    timestamp = System.currentTimeMillis() - 300000,
+                    timestamp = baseTime - (1 * 60 * 60 * 1000L), // 3 дня 1 час назад
                     isFromMe = false
                 ),
                 unreadCount = 2
@@ -37,7 +38,7 @@ class ChatsRepository {
                     chatId = "2",
                     senderId = "user2",
                     text = "Отказ, решили продолжить с другим кандидатою",
-                    timestamp = System.currentTimeMillis() - 3600000,
+                    timestamp = baseTime - (2 * 60 * 60 * 1000L), // 3 дня 2 часа назад
                     isFromMe = false
                 ),
                 unreadCount = 0
@@ -54,7 +55,7 @@ class ChatsRepository {
                     chatId = "3",
                     senderId = "user3",
                     text = "Ну давай раскумаримся",
-                    timestamp = System.currentTimeMillis() - 7200000,
+                    timestamp = baseTime - (3 * 60 * 60 * 1000L), // 3 дня 3 часа назад
                     isFromMe = false
                 ),
                 unreadCount = 1
@@ -71,7 +72,7 @@ class ChatsRepository {
                     chatId = "4",
                     senderId = "user4",
                     text = "Да прсоснулся я давно",
-                    timestamp = System.currentTimeMillis() - 86400000,
+                    timestamp = baseTime - (4 * 60 * 60 * 1000L), // 3 дня 4 часа назад
                     isFromMe = false
                 ),
                 unreadCount = 0
@@ -88,7 +89,7 @@ class ChatsRepository {
                     chatId = "5",
                     senderId = "user5",
                     text = "С днем рождения",
-                    timestamp = System.currentTimeMillis() - 172800000,
+                    timestamp = baseTime - (5 * 60 * 60 * 1000L), // 3 дня 5 часов назад
                     isFromMe = false
                 ),
                 unreadCount = 3

@@ -54,13 +54,19 @@ class SettingsFragment : Fragment() {
     private fun setupObservers() {
         viewModel.isDarkMode.observe(viewLifecycleOwner) { isDarkMode ->
             if (themeSwitch.isChecked != isDarkMode) {
+                themeSwitch.setOnCheckedChangeListener(null)
                 themeSwitch.isChecked = isDarkMode
+                setupSwitchListener()
             }
             Log.d(TAG, "Theme mode updated in UI: ${if (isDarkMode) "dark" else "light"}")
         }
     }
 
     private fun setupClickListeners() {
+        setupSwitchListener()
+    }
+
+    private fun setupSwitchListener() {
         themeSwitch.setOnCheckedChangeListener { _, isChecked ->
             Log.d(TAG, "Theme switch toggled to: ${if (isChecked) "dark" else "light"}")
             viewModel.toggleTheme(isChecked)

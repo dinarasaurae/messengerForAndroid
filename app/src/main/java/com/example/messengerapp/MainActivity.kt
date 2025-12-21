@@ -3,6 +3,7 @@ package com.example.messengerapp
 import android.os.Bundle
 import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.navigation.NavController // Import NavController
 import androidx.navigation.fragment.NavHostFragment // Import NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
@@ -10,6 +11,7 @@ import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.messengerapp.databinding.ActivityMainBinding
+import com.example.messengerapp.utils.PreferencesManager
 
 class MainActivity : AppCompatActivity() {
 
@@ -19,6 +21,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navController: NavController // Store NavController
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Принудительно очищаем темные настройки и устанавливаем светлую тему
+        val preferencesManager = PreferencesManager(this)
+        preferencesManager.resetToDefaultLightTheme()
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+
         super.onCreate(savedInstanceState)
         Log.d(tag, "onCreate called")
 
@@ -41,6 +48,20 @@ class MainActivity : AppCompatActivity() {
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
         binding.bottomNavView.setupWithNavController(navController)
+
+        // Добавляем обработчик повторного нажатия на Feed для обновления
+        binding.bottomNavView.setOnItemReselectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_feed -> {
+                    // Находим FeedFragment и вызываем обновление
+                    val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment_content_main)
+                    val currentFragment = navHostFragment?.childFragmentManager?.fragments?.firstOrNull()
+                    if (currentFragment is com.example.messengerapp.ui.feed.FeedFragment) {
+                        currentFragment.refreshFeedFromNavigation()
+                    }
+                }
+            }
+        }
     }
 
 

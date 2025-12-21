@@ -38,11 +38,15 @@ class PreferencesManager(context: Context) {
     }
 
     fun getThemeMode(): Int {
-        return preferences.getInt(KEY_THEME_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        return preferences.getInt(KEY_THEME_MODE, AppCompatDelegate.MODE_NIGHT_NO)
     }
 
     fun isDarkModeEnabled(): Boolean {
         val currentMode = getThemeMode()
         return currentMode == AppCompatDelegate.MODE_NIGHT_YES
+    }
+
+    fun resetToDefaultLightTheme() {
+        preferences.edit().remove(KEY_THEME_MODE).apply()
     }
 }
