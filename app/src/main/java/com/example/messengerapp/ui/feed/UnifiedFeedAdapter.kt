@@ -3,6 +3,7 @@ package com.example.messengerapp.ui.feed
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -11,21 +12,26 @@ import com.example.messengerapp.data.model.FeedItem
 import com.example.messengerapp.data.model.FeedItemType
 import com.example.messengerapp.data.model.FeedSource
 import com.example.messengerapp.databinding.ItemFeedBinding
-import java.text.SimpleDateFormat
-import java.util.*
+import com.example.messengerapp.utils.TimeFormatter
+import kotlin.math.abs
 
-class UnifiedFeedAdapter : ListAdapter<FeedItem, UnifiedFeedAdapter.FeedViewHolder>(FeedDiffCallback()) {
+class UnifiedFeedAdapter(
+    private val onItemClick: (FeedItem) -> Unit = {}
+) : ListAdapter<FeedItem, UnifiedFeedAdapter.FeedViewHolder>(FeedDiffCallback()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FeedViewHolder {
         val binding = ItemFeedBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return FeedViewHolder(binding)
+        return FeedViewHolder(binding, onItemClick)
     }
 
     override fun onBindViewHolder(holder: FeedViewHolder, position: Int) {
         holder.bind(getItem(position))
     }
 
-    class FeedViewHolder(private val binding: ItemFeedBinding) : RecyclerView.ViewHolder(binding.root) {
+    class FeedViewHolder(
+        private val binding: ItemFeedBinding,
+        private val onItemClick: (FeedItem) -> Unit
+    ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: FeedItem) {
             binding.textTitle.text = item.title
@@ -34,13 +40,13 @@ class UnifiedFeedAdapter : ListAdapter<FeedItem, UnifiedFeedAdapter.FeedViewHold
 
             when (item.type) {
                 FeedItemType.API_POST -> {
-                    binding.iconType.setImageResource(R.drawable.ic_chat)
-                    binding.textType.text = "Chat"
+                    binding.textType.text = "API Message"
                     binding.badgeUnread.visibility = View.GONE
+                    setupApiAvatar(item.title, item.authorId.toString())
                 }
                 FeedItemType.LOCAL_CHAT -> {
-                    binding.iconType.setImageResource(R.drawable.ic_chat)
                     binding.textType.text = "Chat"
+                    setupLocalChatAvatar(item.title)
 
                     if (item.unreadCount > 0) {
                         binding.badgeUnread.visibility = View.VISIBLE
@@ -66,18 +72,81 @@ class UnifiedFeedAdapter : ListAdapter<FeedItem, UnifiedFeedAdapter.FeedViewHold
                     binding.iconSync.visibility = View.GONE
                 }
             }
+
+            binding.root.setOnClickListener {
+                onItemClick(item)
+            }
+        }
+
+        private fun setupApiAvatar(senderName: String, senderId: String) {
+            val initials = getInitials(senderName)
+            binding.avatarInitials.text = initials
+            binding.avatarInitials.visibility = View.VISIBLE
+
+            val gradientResources = listOf(
+                R.drawable.avatar_gradient_1,
+                R.drawable.avatar_gradient_2,
+                R.drawable.avatar_gradient_3,
+                R.drawable.avatar_gradient_4,
+                R.drawable.avatar_gradient_5
+            )
+            val gradientIndex = abs(senderId.hashCode()) % gradientResources.size
+            binding.avatarBackground.setBackgroundResource(gradientResources[gradientIndex])
+            binding.avatarBackground.visibility = View.VISIBLE
+
+            binding.avatarImage.visibility = View.GONE
+        }
+
+        private fun setupLocalChatAvatar(chatName: String) {
+            val drawableResource = getAvatarDrawableResource(chatName)
+
+            if (drawableResource != null) {
+                try {
+                    val drawable = ContextCompat.getDrawable(binding.root.context, drawableResource)
+                    binding.avatarImage.setImageDrawable(drawable)
+                    binding.avatarImage.visibility = View.VISIBLE
+                    binding.avatarBackground.visibility = View.GONE
+                    binding.avatarInitials.visibility = View.GONE
+                } catch (e: Exception) {
+                    setupFallbackAvatar(chatName)
+                }
+            } else {
+                setupFallbackAvatar(chatName)
+            }
+        }
+
+        private fun setupFallbackAvatar(chatName: String) {
+            val initials = getInitials(chatName)
+            binding.avatarInitials.text = initials
+            binding.avatarInitials.visibility = View.VISIBLE
+            binding.avatarBackground.setBackgroundResource(R.drawable.avatar_gradient_1)
+            binding.avatarBackground.visibility = View.VISIBLE
+            binding.avatarImage.visibility = View.GONE
+        }
+
+        private fun getInitials(name: String): String {
+            val parts = name.split(" ")
+            return when {
+                parts.size >= 2 -> "${parts[0].firstOrNull()?.uppercaseChar() ?: ""}${parts[1].firstOrNull()?.uppercaseChar() ?: ""}"
+                parts.size == 1 && parts[0].length >= 2 -> "${parts[0][0].uppercaseChar()}${parts[0][1].uppercaseChar()}"
+                parts.size == 1 && parts[0].isNotEmpty() -> "${parts[0][0].uppercaseChar()}"
+                else -> "??"
+            }
+        }
+
+        private fun getAvatarDrawableResource(chatName: String): Int? {
+            return when (chatName) {
+                "jagermeister" -> R.drawable.avatar_jagermeister
+                "LenS" -> R.drawable.avatar_lens
+                "МАГА" -> R.drawable.avatar_maga
+                "HR" -> R.drawable.avatar_hr
+                "Eva" -> R.drawable.avatar_eva
+                else -> null
+            }
         }
 
         private fun formatTimestamp(timestamp: Long): String {
-            val now = System.currentTimeMillis()
-            val diff = now - timestamp
-
-            return when {
-                diff < 60 * 1000 -> "Just now"
-                diff < 60 * 60 * 1000 -> "${diff / (60 * 1000)}m ago"
-                diff < 24 * 60 * 60 * 1000 -> "${diff / (60 * 60 * 1000)}h ago"
-                else -> SimpleDateFormat("MMM dd", Locale.getDefault()).format(Date(timestamp))
-            }
+            return TimeFormatter.formatRelativeTime(timestamp)
         }
     }
 

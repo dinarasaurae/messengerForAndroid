@@ -12,14 +12,40 @@
     android:paddingEnd="16dp"
     android:paddingBottom="12dp">
 
-    <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/avatar"
+    <FrameLayout
+        android:id="@+id/avatar_frame"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:background="?attr/colorPrimary"
-        app:shapeAppearanceOverlay="@style/CircleImageView"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:id="@+id/avatar_background"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/circle_shape"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/avatar_initials"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:textColor="@android:color/white"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/avatar_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:background="@drawable/circle_shape"
+            android:clipToOutline="true"
+            android:visibility="gone" />
+
+    </FrameLayout>
 
     <View
         android:id="@+id/online_indicator"
@@ -27,8 +53,8 @@
         android:layout_height="12dp"
         android:background="@drawable/circle_green"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/avatar"
-        app:layout_constraintEnd_toEndOf="@id/avatar" />
+        app:layout_constraintBottom_toBottomOf="@id/avatar_frame"
+        app:layout_constraintEnd_toEndOf="@id/avatar_frame" />
 
     <TextView
         android:id="@+id/text_name"
@@ -42,8 +68,8 @@
         android:textSize="16sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@id/text_time"
-        app:layout_constraintStart_toEndOf="@id/avatar"
-        app:layout_constraintTop_toTopOf="@id/avatar"
+        app:layout_constraintStart_toEndOf="@id/avatar_frame"
+        app:layout_constraintTop_toTopOf="@id/avatar_frame"
         tools:text="John Doe" />
 
     <TextView
@@ -58,7 +84,7 @@
         android:textColor="?android:attr/textColorSecondary"
         android:textSize="14sp"
         app:layout_constraintEnd_toStartOf="@id/unread_badge"
-        app:layout_constraintStart_toEndOf="@id/avatar"
+        app:layout_constraintStart_toEndOf="@id/avatar_frame"
         app:layout_constraintTop_toBottomOf="@id/text_name"
         tools:text="Hey, how are you doing?" />
 

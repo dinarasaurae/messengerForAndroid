@@ -10,7 +10,6 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.messengerapp.databinding.FragmentChatsBinding
 import com.example.messengerapp.data.model.Chat
-import com.example.messengerapp.ui.chats.ChatsAdapter
 
 class ChatsFragment : Fragment() {
 

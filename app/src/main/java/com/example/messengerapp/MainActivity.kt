@@ -4,13 +4,15 @@ import android.os.Bundle
 import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.navigation.NavController // Import NavController
-import androidx.navigation.fragment.NavHostFragment // Import NavHostFragment
+import androidx.navigation.NavController
+import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.messengerapp.databinding.ActivityMainBinding
+import com.example.messengerapp.service.NetworkStatusService
+import com.example.messengerapp.service.PermissionService
 import com.example.messengerapp.utils.PreferencesManager
 
 class MainActivity : AppCompatActivity() {
@@ -18,13 +20,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var appBarConfiguration: AppBarConfiguration
     private lateinit var binding: ActivityMainBinding
     private val tag = "MainActivityLifecycle"
-    private lateinit var navController: NavController // Store NavController
+    private lateinit var navController: NavController
+    private lateinit var networkStatusService: NetworkStatusService
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Принудительно очищаем темные настройки и устанавливаем светлую тему
         val preferencesManager = PreferencesManager(this)
-        preferencesManager.resetToDefaultLightTheme()
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        val savedThemeMode = preferencesManager.getThemeMode()
+        AppCompatDelegate.setDefaultNightMode(savedThemeMode)
 
         super.onCreate(savedInstanceState)
         Log.d(tag, "onCreate called")
@@ -32,15 +34,16 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        setSupportActionBar(binding.toolbar)
+        requestPermissions()
 
-        // Correct way to get NavController
+        initializeServices()
+
+        setSupportActionBar(binding.toolbar)
+        
         val navHostFragment = supportFragmentManager
             .findFragmentById(R.id.nav_host_fragment_content_main) as NavHostFragment
         navController = navHostFragment.navController
 
-        // Passing each menu ID as a set of Ids because each
-        // menu should be considered as top level destinations.
         appBarConfiguration = AppBarConfiguration(
             setOf(
                 R.id.nav_chats, R.id.nav_feed, R.id.nav_profile, R.id.nav_settings
@@ -49,13 +52,22 @@ class MainActivity : AppCompatActivity() {
         setupActionBarWithNavController(navController, appBarConfiguration)
         binding.bottomNavView.setupWithNavController(navController)
 
-        // Добавляем обработчик повторного нажатия на Feed для обновления
+        binding.fab.setOnClickListener {
+            triggerManualSync()
+        }
+
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            when (destination.id) {
+                R.id.nav_feed -> binding.fab.show()
+                else -> binding.fab.hide()
+            }
+        }
+
         binding.bottomNavView.setOnItemReselectedListener { item ->
             when (item.itemId) {
                 R.id.nav_feed -> {
-                    // Находим FeedFragment и вызываем обновление
-                    val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment_content_main)
-                    val currentFragment = navHostFragment?.childFragmentManager?.fragments?.firstOrNull()
+                    val hostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment_content_main)
+                    val currentFragment = hostFragment?.childFragmentManager?.fragments?.firstOrNull()
                     if (currentFragment is com.example.messengerapp.ui.feed.FeedFragment) {
                         currentFragment.refreshFeedFromNavigation()
                     }
@@ -64,9 +76,70 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun requestPermissions() {
+        PermissionService.requestNecessaryPermissions(
+            activity = this,
+            onAllPermissionsGranted = {
+                Log.d(tag, "All permissions granted - starting services")
+                startBackgroundServices()
+            }
+        )
+    }
+
+    private fun initializeServices() {
+        networkStatusService = NetworkStatusService(this)
+
+        networkStatusService.isOnline.observe(this) { isOnline ->
+            Log.d(tag, "Network status changed: $isOnline")
+        }
+    }
+
+    private fun startBackgroundServices() {
+        setupWorkManager()
+        Log.d(tag, "Background services ready (WorkManager enabled)")
+    }
+
+    private fun setupWorkManager() {
+        val syncWorkRequest = androidx.work.PeriodicWorkRequestBuilder<com.example.messengerapp.service.SyncMessagesWorker>(
+            15, java.util.concurrent.TimeUnit.MINUTES
+        ).build()
+
+        androidx.work.WorkManager.getInstance(this)
+            .enqueueUniquePeriodicWork(
+                "sync_messages",
+                androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+                syncWorkRequest
+            )
+
+        Log.d(tag, "WorkManager periodic sync scheduled every 15 minutes")
+    }
+
+    override fun onCreateOptionsMenu(menu: android.view.Menu?): Boolean {
+        menuInflater.inflate(R.menu.main, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.action_test_notification -> {
+                Log.d(tag, "Testing notification...")
+                com.example.messengerapp.service.NotificationService.showTestNotification(this)
+                android.widget.Toast.makeText(this, "Запущен тест уведомлений", android.widget.Toast.LENGTH_SHORT).show()
+                true
+            }
+            else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (::networkStatusService.isInitialized) {
+            networkStatusService.destroy()
+        }
+        Log.d(tag, "onDestroy called")
+    }
 
     override fun onSupportNavigateUp(): Boolean {
-        // NavController is now a class property
         return NavigationUI.navigateUp(navController, appBarConfiguration) || super.onSupportNavigateUp()
     }
 
@@ -90,8 +163,18 @@ class MainActivity : AppCompatActivity() {
         Log.d(tag, "onStop called")
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        Log.d(tag, "onDestroy called")
+    private fun triggerManualSync() {
+        Log.d(tag, "Manual sync triggered from FAB")
+
+        val hostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment_content_main)
+        val currentFragment = hostFragment?.childFragmentManager?.fragments?.firstOrNull()
+
+        if (currentFragment is com.example.messengerapp.ui.feed.FeedFragment) {
+            currentFragment.triggerManualRefresh()
+        } else {
+            Log.w(tag, "Cannot trigger manual sync - not in FeedFragment")
+            android.widget.Toast.makeText(this, "Manual sync only available in Feed", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
+
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="received_message_text">#FFFFFF</color>
+    <color name="sent_message_text">#FFFFFF</color>
+    <color name="message_input_text">#FFFFFF</color>
+    <color name="message_input_hint">#8E8E93</color>
+    <color name="message_timestamp">#8E8E93</color>
+</resources>

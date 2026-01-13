@@ -13,7 +13,7 @@ import com.example.messengerapp.data.model.FeedItem
 
 @Database(
     entities = [ApiMessage::class, FeedItem::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,9 +25,9 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
         private val MIGRATION_3_4 = object : Migration(3, 4) {
-            override fun migrate(database: SupportSQLiteDatabase) {
+            override fun migrate(db: SupportSQLiteDatabase) {
 
-                database.execSQL(
+                db.execSQL(
                     """CREATE TABLE api_messages_new (
                         id INTEGER NOT NULL PRIMARY KEY,
                         title TEXT NOT NULL,
@@ -41,7 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
                     )"""
                 )
 
-                database.execSQL(
+                db.execSQL(
                     """INSERT INTO api_messages_new (id, title, body, userId, timestamp, tags, likes, dislikes, views)
                        SELECT id,
                               COALESCE(userFullName, username, 'Unknown User') as title,
@@ -55,15 +55,15 @@ abstract class AppDatabase : RoomDatabase() {
                        FROM api_messages"""
                 )
 
-                database.execSQL("DROP TABLE api_messages")
+                db.execSQL("DROP TABLE api_messages")
 
-                database.execSQL("ALTER TABLE api_messages_new RENAME TO api_messages")
+                db.execSQL("ALTER TABLE api_messages_new RENAME TO api_messages")
             }
         }
 
         private val MIGRATION_4_5 = object : Migration(4, 5) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
                     """CREATE TABLE api_messages_new (
                         id INTEGER NOT NULL PRIMARY KEY,
                         chatId TEXT NOT NULL,
@@ -78,8 +78,16 @@ abstract class AppDatabase : RoomDatabase() {
                     )"""
                 )
 
-                database.execSQL("DROP TABLE api_messages")
-                database.execSQL("ALTER TABLE api_messages_new RENAME TO api_messages")
+                db.execSQL("DROP TABLE api_messages")
+                db.execSQL("ALTER TABLE api_messages_new RENAME TO api_messages")
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE api_messages ADD COLUMN isLikedByMe INTEGER NOT NULL DEFAULT 0"
+                )
             }
         }
 
@@ -90,7 +98,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "messenger_database"
                 )
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .fallbackToDestructiveMigration()
                 .build()
 

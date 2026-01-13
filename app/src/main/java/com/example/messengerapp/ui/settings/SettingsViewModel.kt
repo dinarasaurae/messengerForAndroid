@@ -2,7 +2,6 @@ package com.example.messengerapp.ui.settings
 
 import android.app.Application
 import android.util.Log
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -35,18 +34,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _isDarkMode.value = isDarkMode
         preferencesManager.saveThemeMode(isDarkMode)
 
-        val mode = if (isDarkMode) {
-            AppCompatDelegate.MODE_NIGHT_YES
-        } else {
-            AppCompatDelegate.MODE_NIGHT_NO
-        }
-
-        AppCompatDelegate.setDefaultNightMode(mode)
-        Log.d(TAG, "Theme mode applied: $mode")
-    }
-
-    fun getCurrentThemeMode(): Int {
-        return preferencesManager.getThemeMode()
+        Log.d(TAG, "Theme preference saved, will apply on next app restart")
     }
 
     override fun onCleared() {

@@ -6,10 +6,13 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.messengerapp.databinding.FragmentChatBinding
+import com.example.messengerapp.data.model.Message
+import com.example.messengerapp.ui.messages.MessagesAdapter
 
 class ChatFragment : Fragment() {
 
@@ -28,7 +31,10 @@ class ChatFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.d(tag, "onCreate called")
-        chatViewModel = ViewModelProvider(this)[ChatViewModel::class.java]
+        chatViewModel = ViewModelProvider(
+            this,
+            ViewModelProvider.AndroidViewModelFactory.getInstance(requireActivity().application)
+        )[ChatViewModel::class.java]
     }
 
     override fun onCreateView(
@@ -45,14 +51,23 @@ class ChatFragment : Fragment() {
         Log.d(tag, "onViewCreated called")
 
         setupRecyclerView()
+        setupMessageInput()
         observeMessages()
 
         val chatId = arguments?.getString("chatId") ?: "default"
+        val chatTitle = arguments?.getString("chatTitle")
+
+        if (!chatTitle.isNullOrEmpty()) {
+            requireActivity().title = chatTitle
+        }
+
         chatViewModel.loadMessages(chatId)
     }
 
     private fun setupRecyclerView() {
-        messagesAdapter = MessagesAdapter()
+        messagesAdapter = MessagesAdapter { message ->
+            onMessageLike(message)
+        }
 
         binding.recyclerMessages.apply {
             adapter = messagesAdapter
@@ -62,6 +77,34 @@ class ChatFragment : Fragment() {
         }
     }
 
+    private fun onMessageLike(message: Message) {
+        Log.d(tag, "Message liked: ${message.id}")
+        chatViewModel.toggleMessageLike(message)
+    }
+
+    private fun setupMessageInput() {
+        binding.buttonSend.setOnClickListener {
+            sendMessage()
+        }
+
+        binding.editMessage.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                sendMessage()
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun sendMessage() {
+        val messageText = binding.editMessage.text.toString().trim()
+        if (messageText.isNotEmpty()) {
+            val chatId = arguments?.getString("chatId") ?: "default"
+            chatViewModel.sendMessage(chatId, messageText)
+            binding.editMessage.text.clear()
+        }
+    }
 
     private fun observeMessages() {
         chatViewModel.messages.observe(viewLifecycleOwner) { messages ->

@@ -12,11 +12,10 @@ import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import com.example.messengerapp.data.database.AppDatabase
 import com.example.messengerapp.data.model.FeedItem
-import com.example.messengerapp.data.model.ApiMessage
 import com.example.messengerapp.data.repository.ChatsRepository
 import com.example.messengerapp.data.repository.MessageRepository
 import com.example.messengerapp.data.repository.UnifiedFeedRepository
-import kotlinx.coroutines.flow.collect
+import com.example.messengerapp.service.SyncTrackingService
 import kotlinx.coroutines.launch
 
 class FeedViewModel(application: Application) : AndroidViewModel(application) {
@@ -31,10 +30,10 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
     private val unifiedRepository = UnifiedFeedRepository(
         database.feedItemDao(),
         ChatsRepository(),
-        application
+        application,
+        database.apiMessageDao()
     )
 
-    // Единая лента
     val feedItems: LiveData<List<FeedItem>> =
         unifiedRepository.allFeedItems.asLiveData()
 
@@ -57,7 +56,7 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
 
                 if (isNetworkAvailable()) {
                     Log.d(tag, "Network available, loading API data automatically")
-                    refreshFeed()
+                    loadInitialMessages()
                 } else {
                     Log.d(tag, "No network, showing cached data only")
                 }
@@ -83,6 +82,43 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun loadInitialMessages() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+
+            try {
+                Log.d(tag, "Loading initial messages")
+
+                val messageResult = messageRepository.refreshMessages(SyncTrackingService.SyncType.INITIAL_LOAD)
+                when (messageResult) {
+                    is MessageRepository.Result.Success -> {
+                        Log.d(tag, "Successfully loaded initial messages")
+
+                        val feedResult = unifiedRepository.refreshApiPosts()
+                        if (feedResult.isFailure) {
+                            val errorMsg = feedResult.exceptionOrNull()?.message ?: "Unknown error"
+                            Log.e(tag, "Failed to refresh unified feed: $errorMsg")
+                            _error.value = errorMsg
+                        }
+                    }
+                    is MessageRepository.Result.Error -> {
+                        Log.e(tag, "Failed to load initial messages: ${messageResult.message}")
+                        _error.value = messageResult.message
+                    }
+                    else -> {
+                        Log.d(tag, "Loading initial messages...")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(tag, "Error loading initial messages", e)
+                _error.value = "Error: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
     fun refreshFeed() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -91,7 +127,7 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 Log.d(tag, "Refreshing feed")
 
-                val messageResult = messageRepository.refreshMessages()
+                val messageResult = messageRepository.refreshMessages(SyncTrackingService.SyncType.PULL_TO_REFRESH)
                 when (messageResult) {
                     is MessageRepository.Result.Success -> {
                         Log.d(tag, "Successfully refreshed messages")
@@ -113,6 +149,43 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (e: Exception) {
                 Log.e(tag, "Error refreshing feed", e)
+                _error.value = "Error: ${e.message}"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun manualRefresh() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+
+            try {
+                Log.d(tag, "Manual refresh triggered")
+
+                val messageResult = messageRepository.manualRefresh()
+                when (messageResult) {
+                    is MessageRepository.Result.Success -> {
+                        Log.d(tag, "Successfully loaded ${messageResult.data.size} new messages")
+
+                        val feedResult = unifiedRepository.refreshApiPosts()
+                        if (feedResult.isFailure) {
+                            val errorMsg = feedResult.exceptionOrNull()?.message ?: "Unknown error"
+                            Log.e(tag, "Failed to refresh unified feed: $errorMsg")
+                            _error.value = errorMsg
+                        }
+                    }
+                    is MessageRepository.Result.Error -> {
+                        Log.e(tag, "Failed to manual refresh: ${messageResult.message}")
+                        _error.value = messageResult.message
+                    }
+                    else -> {
+                        Log.d(tag, "Loading new messages...")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(tag, "Error in manual refresh", e)
                 _error.value = "Error: ${e.message}"
             } finally {
                 _isLoading.value = false

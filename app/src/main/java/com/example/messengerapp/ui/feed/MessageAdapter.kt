@@ -24,11 +24,40 @@ class MessageAdapter : ListAdapter<ApiMessage, MessageAdapter.MessageViewHolder>
     class MessageViewHolder(private val binding: ItemMessageBinding) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(message: ApiMessage) {
-            binding.textMessageId.text = "ID: ${message.id}"
-            binding.textUserId.text = "From: ${message.senderName}"
-            binding.textTitle.text = "@${message.senderUsername}"
-            binding.textBody.text = message.text
-            binding.textTimestamp.text = formatTimestamp(message.timestamp)
+            binding.senderName.text = message.senderName
+            binding.messageText.text = message.text
+            binding.timestamp.text = formatTimestamp(message.timestamp)
+            binding.likesCount.text = "${message.likes} likes"
+
+            setupAvatar(message.senderName, message.senderId)
+
+            binding.likeButton.setOnClickListener {
+            }
+        }
+
+        private fun setupAvatar(senderName: String, senderId: String) {
+            val initials = getInitials(senderName)
+            binding.avatarInitials.text = initials
+
+            val gradientResources = listOf(
+                com.example.messengerapp.R.drawable.avatar_gradient_1,
+                com.example.messengerapp.R.drawable.avatar_gradient_2,
+                com.example.messengerapp.R.drawable.avatar_gradient_3,
+                com.example.messengerapp.R.drawable.avatar_gradient_4,
+                com.example.messengerapp.R.drawable.avatar_gradient_5
+            )
+
+            val gradientIndex = Math.abs(senderId.hashCode()) % gradientResources.size
+            binding.avatarBackground.setBackgroundResource(gradientResources[gradientIndex])
+        }
+
+        private fun getInitials(name: String): String {
+            return name.split(" ")
+                .mapNotNull { it.firstOrNull()?.toString() }
+                .take(2)
+                .joinToString("")
+                .uppercase()
+                .ifEmpty { "?" }
         }
 
         private fun formatTimestamp(timestamp: Long): String {

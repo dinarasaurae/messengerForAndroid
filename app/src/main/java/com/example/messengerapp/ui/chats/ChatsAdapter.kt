@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -12,6 +14,7 @@ import com.example.messengerapp.R
 import com.example.messengerapp.data.model.Chat
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.abs
 
 class ChatsAdapter(
     private val onChatClick: (Chat) -> Unit
@@ -38,6 +41,10 @@ class ChatsAdapter(
         private val unreadBadge: TextView = itemView.findViewById(R.id.unread_badge)
         private val onlineIndicator: View = itemView.findViewById(R.id.online_indicator)
 
+        private val avatarBackground: View = itemView.findViewById(R.id.avatar_background)
+        private val avatarInitials: TextView = itemView.findViewById(R.id.avatar_initials)
+        private val avatarImage: ImageView = itemView.findViewById(R.id.avatar_image)
+
         @SuppressLint("SetTextI18n")
         fun bind(chat: Chat) {
             textName.text = chat.user.name
@@ -59,6 +66,8 @@ class ChatsAdapter(
 
             onlineIndicator.visibility = if (chat.user.isOnline) View.VISIBLE else View.GONE
 
+            setupAvatar(chat.user.name, chat.id)
+
             itemView.setOnClickListener { onChatClick(chat) }
         }
 
@@ -76,6 +85,64 @@ class ChatsAdapter(
                 else -> {
                     SimpleDateFormat("dd.MM.yy", Locale.getDefault()).format(Date(timestamp))
                 }
+            }
+        }
+
+        private fun setupAvatar(userName: String, chatId: String) {
+            val drawableResource = getAvatarDrawableResource(userName)
+
+            if (drawableResource != null) {
+                try {
+                    val drawable = ContextCompat.getDrawable(itemView.context, drawableResource)
+                    avatarImage.setImageDrawable(drawable)
+                    avatarImage.visibility = View.VISIBLE
+                    avatarBackground.visibility = View.GONE
+                    avatarInitials.visibility = View.GONE
+                } catch (e: Exception) {
+                    setupGradientAvatar(userName, chatId)
+                }
+            } else {
+                setupGradientAvatar(userName, chatId)
+            }
+        }
+
+        private fun setupGradientAvatar(userName: String, chatId: String) {
+            val initials = getInitials(userName)
+            avatarInitials.text = initials
+            avatarInitials.visibility = View.VISIBLE
+
+            val gradientResources = listOf(
+                R.drawable.avatar_gradient_1,
+                R.drawable.avatar_gradient_2,
+                R.drawable.avatar_gradient_3,
+                R.drawable.avatar_gradient_4,
+                R.drawable.avatar_gradient_5
+            )
+
+            val gradientIndex = abs(chatId.hashCode()) % gradientResources.size
+            avatarBackground.setBackgroundResource(gradientResources[gradientIndex])
+            avatarBackground.visibility = View.VISIBLE
+            avatarImage.visibility = View.GONE
+        }
+
+        private fun getAvatarDrawableResource(userName: String): Int? {
+            return when (userName) {
+                "jagermeister" -> R.drawable.avatar_jagermeister
+                "LenS" -> R.drawable.avatar_lens
+                "МАГА" -> R.drawable.avatar_maga
+                "HR" -> R.drawable.avatar_hr
+                "Eva" -> R.drawable.avatar_eva
+                else -> null
+            }
+        }
+
+        private fun getInitials(name: String): String {
+            val parts = name.split(" ")
+            return when {
+                parts.size >= 2 -> "${parts[0].firstOrNull()?.uppercaseChar() ?: ""}${parts[1].firstOrNull()?.uppercaseChar() ?: ""}"
+                parts.size == 1 && parts[0].length >= 2 -> "${parts[0][0].uppercaseChar()}${parts[0][1].uppercaseChar()}"
+                parts.size == 1 && parts[0].isNotEmpty() -> "${parts[0][0].uppercaseChar()}"
+                else -> "??"
             }
         }
     }

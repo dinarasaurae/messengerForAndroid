@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.util.Log
 import com.example.messengerapp.data.api.RetrofitClient
 import com.example.messengerapp.data.dao.FeedItemDao
+import com.example.messengerapp.data.dao.ApiMessageDao
 import com.example.messengerapp.data.model.FeedItem
 import com.example.messengerapp.data.model.FeedItemType
 import com.example.messengerapp.data.model.FeedSource
@@ -16,7 +17,8 @@ import java.util.UUID
 class UnifiedFeedRepository(
     private val feedItemDao: FeedItemDao,
     private val chatsRepository: ChatsRepository,
-    private val context: Context
+    private val context: Context,
+    private val apiMessageDao: ApiMessageDao
 ) {
 
     private val tag = "UnifiedFeedRepository"
@@ -53,64 +55,30 @@ class UnifiedFeedRepository(
 
     suspend fun refreshApiPosts(): Result<List<FeedItem>> {
         return try {
-            Log.d(tag, "Refreshing API posts")
+            Log.d(tag, "Refreshing API posts from MessageRepository data")
 
-            if (!isNetworkAvailable()) {
-                Log.w(tag, "No internet connection")
-                return Result.failure(Exception("No internet connection"))
+            val apiMessages = apiMessageDao.getAllMessagesSync()
+            Log.d(tag, "Retrieved ${apiMessages.size} API messages from database")
+
+            val feedItems = apiMessages.map { apiMsg ->
+                FeedItem(
+                    id = "api_${apiMsg.id}",
+                    type = FeedItemType.API_POST,
+                    title = apiMsg.senderName,
+                    body = apiMsg.text,
+                    authorId = apiMsg.senderId.toIntOrNull(),
+                    timestamp = apiMsg.timestamp,
+                    source = FeedSource.API
+                )
             }
 
-            val response = apiService.getAllComments(limit = 10)
-            if (response.isSuccessful) {
-                val commentsResponse = response.body()
-                if (commentsResponse != null) {
-                    Log.d(tag, "Received ${commentsResponse.comments.size} API comments")
+            feedItemDao.deleteApiPosts()
+            feedItemDao.insertFeedItems(feedItems)
 
-                    // Convert CommentResponse to ApiMessage for database storage
-                    val currentTime = System.currentTimeMillis()
-                    val apiMessages = commentsResponse.comments.mapIndexed { index, comment ->
-                        ApiMessage(
-                            id = comment.id,
-                            chatId = "post_${comment.postId}",
-                            senderId = comment.user.id.toString(),
-                            text = comment.body,
-
-                            timestamp = currentTime + (60000L * (commentsResponse.comments.size - index)),
-                            isRead = false,
-                            isFromMe = false,
-                            likes = comment.likes,
-                            senderName = comment.user.fullName,
-                            senderUsername = comment.user.username
-                        )
-                    }
-
-                    val feedItems = apiMessages.map { apiMsg ->
-                        FeedItem(
-                            id = "api_${apiMsg.id}",
-                            type = FeedItemType.API_POST,
-                            title = apiMsg.senderName,
-                            body = apiMsg.text,
-                            authorId = apiMsg.senderId.toIntOrNull(),
-                            timestamp = apiMsg.timestamp,
-                            source = FeedSource.API
-                        )
-                    }
-
-                    feedItemDao.deleteApiPosts()
-                    feedItemDao.insertFeedItems(feedItems)
-
-                    Log.d(tag, "Successfully saved ${feedItems.size} API posts")
-                    Result.success(feedItems)
-                } else {
-                    Log.e(tag, "Empty posts response")
-                    Result.failure(Exception("Empty response"))
-                }
-            } else {
-                Log.e(tag, "Server error: ${response.code()}")
-                Result.failure(Exception("Server error: ${response.code()}"))
-            }
+            Log.d(tag, "Successfully saved ${feedItems.size} API posts")
+            Result.success(feedItems)
         } catch (e: Exception) {
-            Log.e(tag, "Error refreshing API posts", e)
+            Log.e(tag, "Error refreshing API posts from database", e)
             Result.failure(e)
         }
     }

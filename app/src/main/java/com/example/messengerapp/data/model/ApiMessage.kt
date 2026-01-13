@@ -37,6 +37,7 @@ data class ApiMessage(
     val isRead: Boolean = false,
     val isFromMe: Boolean = false,
     val likes: Int = 0,
+    val isLikedByMe: Boolean = false,
 
     val senderName: String,
     val senderUsername: String

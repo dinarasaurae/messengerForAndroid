@@ -63,7 +63,20 @@ dependencies {
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 
-    // SwipeRefreshLayout removed due to compatibility issues
+    // WorkManager - отключен из-за проблем с зависимостями
+    // implementation("androidx.work:work-runtime-ktx:2.9.0")
+
+    // Glide for image loading
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    kapt("com.github.bumptech.glide:compiler:4.16.0")
+
+    // For circular avatars
+    implementation("de.hdodenhof:circleimageview:3.1.0")
+
+    // Permission handling - using standard Android API
+
+    // WorkManager for background tasks
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

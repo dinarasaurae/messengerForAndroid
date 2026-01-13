@@ -7,7 +7,7 @@ import com.example.messengerapp.data.model.User
 class ChatsRepository {
 
     fun getChats(): List<Chat> {
-        val baseTime = System.currentTimeMillis() - (3 * 24 * 60 * 60 * 1000L) // 3 дня назад как базовое время
+        val baseTime = System.currentTimeMillis() - (3 * 24 * 60 * 60 * 1000L)
         return listOf(
             Chat(
                 id = "1",
@@ -20,9 +20,13 @@ class ChatsRepository {
                     id = "msg1",
                     chatId = "1",
                     senderId = "user1",
+                    senderName = "МАГА",
+                    senderAvatar = "",
                     text = "Жду вас у парадной",
-                    timestamp = baseTime - (1 * 60 * 60 * 1000L), // 3 дня 1 час назад
-                    isFromMe = false
+                    timestamp = baseTime - (1 * 60 * 60 * 1000L),
+                    isFromMe = false,
+                    likesCount = 3,
+                    isLikedByMe = false
                 ),
                 unreadCount = 2
             ),
@@ -37,9 +41,13 @@ class ChatsRepository {
                     id = "msg2",
                     chatId = "2",
                     senderId = "user2",
+                    senderName = "HR",
+                    senderAvatar = "",
                     text = "Отказ, решили продолжить с другим кандидатою",
-                    timestamp = baseTime - (2 * 60 * 60 * 1000L), // 3 дня 2 часа назад
-                    isFromMe = false
+                    timestamp = baseTime - (2 * 60 * 60 * 1000L),
+                    isFromMe = false,
+                    likesCount = 0,
+                    isLikedByMe = false
                 ),
                 unreadCount = 0
             ),
@@ -47,16 +55,20 @@ class ChatsRepository {
                 id = "3",
                 user = User(
                     id = "user3",
-                    name = "Jagermeister",
+                    name = "jagermeister",
                     isOnline = true
                 ),
                 lastMessage = Message(
                     id = "msg3",
                     chatId = "3",
                     senderId = "user3",
+                    senderName = "jagermeister",
+                    senderAvatar = "",
                     text = "Ну давай раскумаримся",
-                    timestamp = baseTime - (3 * 60 * 60 * 1000L), // 3 дня 3 часа назад
-                    isFromMe = false
+                    timestamp = baseTime - (3 * 60 * 60 * 1000L),
+                    isFromMe = false,
+                    likesCount = 5,
+                    isLikedByMe = true
                 ),
                 unreadCount = 1
             ),
@@ -71,9 +83,13 @@ class ChatsRepository {
                     id = "msg4",
                     chatId = "4",
                     senderId = "user4",
+                    senderName = "LenS",
+                    senderAvatar = "",
                     text = "Да прсоснулся я давно",
-                    timestamp = baseTime - (4 * 60 * 60 * 1000L), // 3 дня 4 часа назад
-                    isFromMe = false
+                    timestamp = baseTime - (4 * 60 * 60 * 1000L),
+                    isFromMe = false,
+                    likesCount = 1,
+                    isLikedByMe = false
                 ),
                 unreadCount = 0
             ),
@@ -88,9 +104,13 @@ class ChatsRepository {
                     id = "msg5",
                     chatId = "5",
                     senderId = "user5",
+                    senderName = "Eva",
+                    senderAvatar = "",
                     text = "С днем рождения",
-                    timestamp = baseTime - (5 * 60 * 60 * 1000L), // 3 дня 5 часов назад
-                    isFromMe = false
+                    timestamp = baseTime - (5 * 60 * 60 * 1000L),
+                    isFromMe = false,
+                    likesCount = 8,
+                    isLikedByMe = true
                 ),
                 unreadCount = 3
             )

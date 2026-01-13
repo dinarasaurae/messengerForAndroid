@@ -1,5 +1,6 @@
 package com.example.messengerapp.ui.feed
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -10,9 +11,13 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.messengerapp.R
 import com.example.messengerapp.databinding.FragmentFeedBinding
+import com.example.messengerapp.data.model.FeedItem
+import com.example.messengerapp.data.model.FeedItemType
+import com.example.messengerapp.data.repository.MessagesRepository
 import com.google.android.material.snackbar.Snackbar
 
 class FeedFragment : Fragment() {
@@ -41,7 +46,7 @@ class FeedFragment : Fragment() {
     ): View {
         Log.d(tag, "onCreateView called")
         _binding = FragmentFeedBinding.inflate(inflater, container, false)
-        return binding.root as View
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -55,13 +60,14 @@ class FeedFragment : Fragment() {
     }
 
     private fun setupRecyclerViews() {
-        feedAdapter = UnifiedFeedAdapter()
+        feedAdapter = UnifiedFeedAdapter { feedItem ->
+            navigateToChat(feedItem)
+        }
 
         binding.recyclerFeed.apply {
             adapter = feedAdapter
             layoutManager = LinearLayoutManager(requireContext())
 
-            // Добавляем улучшенный pull-to-refresh
             var isRefreshing = false
             addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
@@ -69,17 +75,13 @@ class FeedFragment : Fragment() {
                     val layoutManager = recyclerView.layoutManager as LinearLayoutManager
                     val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
 
-                    // Pull-to-refresh только при потягивании вверх на первом элементе
                     if (firstVisiblePosition == 0 && dy < -50 && !isRefreshing) {
                         isRefreshing = true
                         Log.d("PullToRefresh", "Triggered pull to refresh")
-
-                        // Показываем pull-to-refresh индикатор
                         binding.progressPullRefresh.visibility = View.VISIBLE
 
                         feedViewModel.refreshFeed()
 
-                        // Сбрасываем флаг через 2 секунды
                         recyclerView.postDelayed({
                             isRefreshing = false
                         }, 2000)
@@ -96,14 +98,19 @@ class FeedFragment : Fragment() {
         }
     }
 
-    // Публичная функция для обновления из MainActivity
     fun refreshFeedFromNavigation() {
         Log.d(tag, "Refresh triggered from navigation")
-        // Показываем анимацию и обновляем
         binding.progressPullRefresh.visibility = View.VISIBLE
         feedViewModel.refreshFeed()
 
-        // Прокручиваем к началу для показа новых сообщений
+        binding.recyclerFeed.scrollToPosition(0)
+    }
+
+    fun triggerManualRefresh() {
+        Log.d(tag, "Manual refresh triggered from FAB")
+        binding.progressPullRefresh.visibility = View.VISIBLE
+        feedViewModel.manualRefresh()
+
         binding.recyclerFeed.scrollToPosition(0)
     }
 
@@ -112,10 +119,10 @@ class FeedFragment : Fragment() {
             updateConnectionStatus()
         } catch (e: Exception) {
             Log.e(tag, "Error setting up connection status indicator", e)
-            // If there's an error, just continue without the connection status
         }
     }
 
+    @SuppressLint("SetTextI18n")
     private fun updateConnectionStatus() {
         try {
             val isConnected = isNetworkAvailable()
@@ -130,7 +137,6 @@ class FeedFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(tag, "Error updating connection status", e)
-            // Fallback: hide connection status if there's an error
             try {
                 binding.textConnectionStatus.visibility = View.GONE
             } catch (bindingError: Exception) {
@@ -164,7 +170,6 @@ class FeedFragment : Fragment() {
 
             val wasEmpty = feedAdapter.currentList.isEmpty()
             feedAdapter.submitList(items) {
-                // После обновления списка прокручиваем к началу, чтобы показать новые сообщения
                 if (items.isNotEmpty() && (!wasEmpty || feedViewModel.isLoading.value == true)) {
                     binding.recyclerFeed.scrollToPosition(0)
                 }
@@ -179,17 +184,14 @@ class FeedFragment : Fragment() {
 
         feedViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
             if (isLoading) {
-                // Если есть данные - показываем pull-to-refresh индикатор сверху
                 if (feedAdapter.currentList.isNotEmpty()) {
                     binding.progressPullRefresh.visibility = View.VISIBLE
                     binding.progressLoading.visibility = View.GONE
                 } else {
-                    // Если данных нет - показываем центральный индикатор
                     binding.progressLoading.visibility = View.VISIBLE
                     binding.progressPullRefresh.visibility = View.GONE
                 }
 
-                // Анимируем FAB при загрузке
                 binding.fabRefresh.animate()
                     .rotationBy(360f)
                     .setDuration(1000)
@@ -207,6 +209,34 @@ class FeedFragment : Fragment() {
         }
     }
 
+    private fun navigateToChat(feedItem: FeedItem) {
+        val chatId = when (feedItem.type) {
+            FeedItemType.API_POST -> {
+                val apiChatId = "api_${feedItem.authorId}"
+
+                val messagesRepository = MessagesRepository(requireContext())
+                messagesRepository.createApiChat(feedItem)
+
+                apiChatId
+            }
+            FeedItemType.LOCAL_CHAT -> {
+                feedItem.chatId ?: "default"
+            }
+        }
+
+        val bundle = Bundle().apply {
+            putString("chatId", chatId)
+            putString("chatTitle", feedItem.title)
+        }
+
+        try {
+            findNavController().navigate(R.id.action_feedFragment_to_chatFragment, bundle)
+        } catch (e: Exception) {
+            Log.e(tag, "Navigation error", e)
+            Snackbar.make(binding.recyclerFeed, "Ошибка навигации", Snackbar.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         Log.d(tag, "onStart called")
@@ -218,7 +248,6 @@ class FeedFragment : Fragment() {
         if (_binding != null) {
             try {
                 updateConnectionStatus()
-                // Прокручиваем к началу списка при возвращении на вкладку
                 if (feedAdapter.currentList.isNotEmpty()) {
                     binding.recyclerFeed.scrollToPosition(0)
                 }

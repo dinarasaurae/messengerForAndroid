@@ -13,14 +13,43 @@
         android:layout_height="wrap_content"
         android:padding="12dp">
 
-        <ImageView
-            android:id="@+id/iconType"
+        <!-- Аватар с инициалами для API сообщений или изображение для локальных чатов -->
+        <FrameLayout
+            android:id="@+id/avatarFrame"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:contentDescription="Type icon"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:src="@drawable/ic_chat" />
+            app:layout_constraintTop_toTopOf="parent">
+
+            <View
+                android:id="@+id/avatarBackground"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/avatar_gradient_1"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/avatarInitials"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="EJ" />
+
+            <ImageView
+                android:id="@+id/avatarImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:background="@drawable/circle_shape"
+                android:clipToOutline="true"
+                android:visibility="gone"
+                tools:src="@drawable/ic_account_circle" />
+
+        </FrameLayout>
 
         <TextView
             android:id="@+id/textTitle"
@@ -30,7 +59,7 @@
             android:textStyle="bold"
             android:textSize="16sp"
             app:layout_constraintEnd_toStartOf="@id/iconSync"
-            app:layout_constraintStart_toEndOf="@id/iconType"
+            app:layout_constraintStart_toEndOf="@id/avatarFrame"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="Chat Name" />
 
@@ -41,7 +70,7 @@
             android:layout_marginStart="12dp"
             android:textSize="12sp"
             android:textColor="@android:color/darker_gray"
-            app:layout_constraintStart_toEndOf="@id/iconType"
+            app:layout_constraintStart_toEndOf="@id/avatarFrame"
             app:layout_constraintTop_toBottomOf="@id/textTitle"
             tools:text="Chat" />
 
@@ -78,7 +107,7 @@
             android:ellipsize="end"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/iconType"
+            app:layout_constraintTop_toBottomOf="@id/avatarFrame"
             tools:text="Last message text goes here..." />
 
         <TextView

@@ -17,6 +17,7 @@ class SettingsFragment : Fragment() {
 
     private lateinit var viewModel: SettingsViewModel
     private lateinit var themeSwitch: SwitchMaterial
+    private var isUpdatingFromViewModel = false
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -49,16 +50,21 @@ class SettingsFragment : Fragment() {
 
     private fun initViews(view: View) {
         themeSwitch = view.findViewById(R.id.switch_theme)
+        isUpdatingFromViewModel = true
+        themeSwitch.isChecked = viewModel.isDarkMode.value ?: false
+        isUpdatingFromViewModel = false
     }
 
     private fun setupObservers() {
         viewModel.isDarkMode.observe(viewLifecycleOwner) { isDarkMode ->
-            if (themeSwitch.isChecked != isDarkMode) {
+            if (!isUpdatingFromViewModel && themeSwitch.isChecked != isDarkMode) {
+                isUpdatingFromViewModel = true
                 themeSwitch.setOnCheckedChangeListener(null)
                 themeSwitch.isChecked = isDarkMode
                 setupSwitchListener()
+                isUpdatingFromViewModel = false
+                Log.d(TAG, "Theme switch updated to: ${if (isDarkMode) "dark" else "light"}")
             }
-            Log.d(TAG, "Theme mode updated in UI: ${if (isDarkMode) "dark" else "light"}")
         }
     }
 
@@ -68,8 +74,15 @@ class SettingsFragment : Fragment() {
 
     private fun setupSwitchListener() {
         themeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            Log.d(TAG, "Theme switch toggled to: ${if (isChecked) "dark" else "light"}")
-            viewModel.toggleTheme(isChecked)
+            if (!isUpdatingFromViewModel) {
+                Log.d(TAG, "User toggled theme switch to: ${if (isChecked) "dark" else "light"}")
+                themeSwitch.isEnabled = false
+
+                viewModel.toggleTheme(isChecked)
+                themeSwitch.post {
+                    activity?.recreate()
+                }
+            }
         }
     }
 

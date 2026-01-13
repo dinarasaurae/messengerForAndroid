@@ -3,6 +3,7 @@ package com.example.messengerapp.utils
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.edit
 
 class PreferencesManager(context: Context) {
 
@@ -17,7 +18,7 @@ class PreferencesManager(context: Context) {
     }
 
     fun saveUserName(name: String) {
-        preferences.edit().putString(KEY_USER_NAME, name).apply()
+        preferences.edit { putString(KEY_USER_NAME, name) }
     }
 
     fun getUserName(): String {
@@ -25,7 +26,7 @@ class PreferencesManager(context: Context) {
     }
 
     fun saveUserStatus(status: String) {
-        preferences.edit().putString(KEY_USER_STATUS, status).apply()
+        preferences.edit { putString(KEY_USER_STATUS, status) }
     }
 
     fun getUserStatus(): String {
@@ -34,7 +35,7 @@ class PreferencesManager(context: Context) {
 
     fun saveThemeMode(isDarkMode: Boolean) {
         val mode = if (isDarkMode) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-        preferences.edit().putInt(KEY_THEME_MODE, mode).apply()
+        preferences.edit { putInt(KEY_THEME_MODE, mode) }
     }
 
     fun getThemeMode(): Int {
@@ -47,6 +48,6 @@ class PreferencesManager(context: Context) {
     }
 
     fun resetToDefaultLightTheme() {
-        preferences.edit().remove(KEY_THEME_MODE).apply()
+        preferences.edit { remove(KEY_THEME_MODE) }
     }
 }
