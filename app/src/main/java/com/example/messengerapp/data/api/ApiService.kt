@@ -15,15 +15,4 @@ interface ApiService {
         @Query("skip") skip: Int = 0
     ): Response<CommentsResponse>
 
-    @GET("comments/{id}")
-    suspend fun getCommentById(@Path("id") id: Int): Response<CommentResponse>
-
-    @GET("comments/post/{postId}")
-    suspend fun getCommentsByPost(@Path("postId") postId: Int): Response<CommentsResponse>
-
-    @GET("comments")
-    suspend fun getAllMessages(): Response<List<CommentResponse>>
-
-    @GET("comments/{id}")
-    suspend fun getMessageById(@Path("id") id: Int): Response<CommentResponse>
 }

@@ -30,7 +30,6 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
     private val unifiedRepository = UnifiedFeedRepository(
         database.feedItemDao(),
         ChatsRepository(),
-        application,
         database.apiMessageDao()
     )
 

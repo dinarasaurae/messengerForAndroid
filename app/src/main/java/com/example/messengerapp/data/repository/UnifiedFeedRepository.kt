@@ -1,10 +1,6 @@
 package com.example.messengerapp.data.repository
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.util.Log
-import com.example.messengerapp.data.api.RetrofitClient
 import com.example.messengerapp.data.dao.FeedItemDao
 import com.example.messengerapp.data.dao.ApiMessageDao
 import com.example.messengerapp.data.model.FeedItem
@@ -12,17 +8,14 @@ import com.example.messengerapp.data.model.FeedItemType
 import com.example.messengerapp.data.model.FeedSource
 import com.example.messengerapp.data.model.ApiMessage
 import kotlinx.coroutines.flow.Flow
-import java.util.UUID
 
 class UnifiedFeedRepository(
     private val feedItemDao: FeedItemDao,
     private val chatsRepository: ChatsRepository,
-    private val context: Context,
     private val apiMessageDao: ApiMessageDao
 ) {
 
     private val tag = "UnifiedFeedRepository"
-    private val apiService = RetrofitClient.apiService
 
 
     val allFeedItems: Flow<List<FeedItem>> = feedItemDao.getAllFeedItems()
@@ -83,46 +76,4 @@ class UnifiedFeedRepository(
         }
     }
 
-    suspend fun clearApiPosts() {
-        try {
-            Log.d(tag, "Clearing API posts from cache")
-            feedItemDao.deleteApiPosts()
-        } catch (e: Exception) {
-            Log.e(tag, "Error clearing API posts", e)
-        }
-    }
-
-    suspend fun createLocalChat(name: String, message: String) {
-        try {
-            val chatId = UUID.randomUUID().toString()
-            val feedItem = FeedItem(
-                id = "local_$chatId",
-                type = FeedItemType.LOCAL_CHAT,
-                title = name,
-                body = message,
-                authorId = null,
-                timestamp = System.currentTimeMillis(),
-                source = FeedSource.LOCAL,
-                chatId = chatId,
-                unreadCount = 0
-            )
-            feedItemDao.insertFeedItem(feedItem)
-            Log.d(tag, "Created new local chat: $name")
-        } catch (e: Exception) {
-            Log.e(tag, "Error creating local chat", e)
-        }
-    }
-
-    private fun isNetworkAvailable(): Boolean {
-        val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = connectivityManager.activeNetwork ?: return false
-        val activeNetwork = connectivityManager.getNetworkCapabilities(network) ?: return false
-
-        return when {
-            activeNetwork.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> true
-            activeNetwork.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> true
-            activeNetwork.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> true
-            else -> false
-        }
-    }
 }

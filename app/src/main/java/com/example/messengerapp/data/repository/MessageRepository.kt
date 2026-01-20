@@ -6,10 +6,7 @@ import android.net.NetworkCapabilities
 import com.example.messengerapp.data.api.RetrofitClient
 import com.example.messengerapp.data.dao.ApiMessageDao
 import com.example.messengerapp.data.model.ApiMessage
-import com.example.messengerapp.data.model.CommentResponse
 import com.example.messengerapp.service.SyncTrackingService
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import retrofit2.HttpException
 import java.io.IOException
 
@@ -24,7 +21,6 @@ class MessageRepository(
     sealed class Result<out T> {
         data class Success<T>(val data: T) : Result<T>()
         data class Error(val message: String) : Result<Nothing>()
-        object Loading : Result<Nothing>()
     }
 
 
